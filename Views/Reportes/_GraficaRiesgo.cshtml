@@ -1,0 +1,14 @@
+@model SmartProcessAI.ViewModels.ReporteViewModel
+@* Gráfica de barras horizontales: hallazgos por nivel de riesgo *@
+<div class="grafica">
+    @foreach (var r in new[] { ("bajo", "Bajo", Model.Bajo), ("medio", "Medio", Model.Medio), ("alto", "Alto", Model.Alto), ("critico", "Crítico", Model.Critico) })
+    {
+        <div class="grafica-fila">
+            <span class="grafica-nombre">@r.Item2</span>
+            <div class="grafica-pista">
+                <div class="grafica-barra barra-@r.Item1" style="width:@(Model.Ancho(r.Item3))%"></div>
+            </div>
+            <b class="grafica-valor">@r.Item3</b>
+        </div>
+    }
+</div>
