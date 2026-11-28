@@ -44,4 +44,5 @@ public class RegistroAuditoriaViewModel
 public class HistorialViewModel
 {
     public List<Recomendacion> Decisiones { get; set; } = new();
+    public List<Decision> Movimientos { get; set; } = new();
 }
