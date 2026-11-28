@@ -43,11 +43,18 @@
                     <td>@a.Fecha.ToString("dd/MM/yyyy")</td>
                     <td><span class="estado @(cerrada ? "estado-aprobado" : "estado-revision")">@(cerrada ? "Cerrada" : "En curso")</span></td>
                     <td class="derecha">
-                        @if (!cerrada && User.IsInRole(SmartProcessAI.Models.RolesSistema.Jefe))
+                        @if (!cerrada && (User.IsInRole(SmartProcessAI.Models.RolesSistema.Jefe) || User.IsInRole(SmartProcessAI.Models.RolesSistema.Gerente)))
                         {
                             <form asp-action="CerrarAuditoria" method="post" class="form-cerrar" onsubmit="return confirm('¿Cerrar esta auditoría?');">
                                 <input type="hidden" name="id" value="@a.Id" />
                                 <button type="submit" class="enlace-abrir enlace-cerrar">Cerrar</button>
+                            </form>
+                        }
+                        @if (cerrada && User.IsInRole(SmartProcessAI.Models.RolesSistema.Gerente))
+                        {
+                            <form asp-action="ReabrirAuditoria" method="post" class="form-cerrar" onsubmit="return confirm('¿Reabrir esta auditoría?');">
+                                <input type="hidden" name="id" value="@a.Id" />
+                                <button type="submit" class="enlace-abrir enlace-cerrar enlace-reabrir">Reabrir</button>
                             </form>
                         }
                         <a class="fuerte enlace-abrir" asp-action="Hallazgos" asp-route-auditoriaId="@a.Id">Abrir</a>
