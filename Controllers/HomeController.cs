@@ -92,6 +92,8 @@ namespace SmartProcessAI.Controllers
                 return View(await ConProcesos(form));
             }
 
+            tarea.AreaId = proceso.AreaId;
+
             int usuarioId = UsuarioActualId();
 
             // se usa la auditoría abierta del proceso, o se crea una nueva
@@ -114,7 +116,10 @@ namespace SmartProcessAI.Controllers
 
             var hallazgo = _analizador.AnalizarTarea(tarea, auditoria, usuarioId);
             if (hallazgo != null)
+            {
+                hallazgo.AreaId = proceso.AreaId;
                 _db.Hallazgos.Add(hallazgo);
+            }
 
             // un solo SaveChanges: se guarda todo o no se guarda nada
             await _db.SaveChangesAsync();
@@ -134,6 +139,7 @@ namespace SmartProcessAI.Controllers
             var consulta = _db.Hallazgos
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
                 .Include(h => h.Recomendaciones)
+                .Include(h => h.Decisiones).ThenInclude(d => d.Usuario)
                 .AsQueryable();
 
             // viene desde "Registro de auditoría" -> solo los hallazgos de esa auditoría
@@ -173,30 +179,43 @@ namespace SmartProcessAI.Controllers
 
         [HttpPost("hallazgos/decidir")]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = RolesSistema.Jefe)]
+        [Authorize(Roles = RolesSistema.JefeOGerente)]
         public async Task<IActionResult> Decidir(int id, string decision, string? comentario)
         {
             var hallazgo = await _db.Hallazgos
+                .Include(h => h.Auditoria)
                 .Include(h => h.Recomendaciones)
+                .Include(h => h.Decisiones)
                 .FirstOrDefaultAsync(h => h.Id == id);
             if (hallazgo == null)
                 return NotFound();
 
-            bool descartar = decision == "descartar";
-            if (descartar && string.IsNullOrWhiteSpace(comentario))
+            string rol = User.IsInRole(RolesSistema.Gerente) ? RolesSistema.Gerente : RolesSistema.Jefe;
+            string accion = decision switch
             {
-                TempData["Error"] = "El comentario es obligatorio para descartar.";
+                "aprobar" => AccionesDecision.Aprobar,
+                "rechazar" or "descartar" => AccionesDecision.Rechazar,
+                "reactivar" => AccionesDecision.Reactivar,
+                _ => ""
+            };
+
+            var error = FlujoAprobacion.Aplicar(hallazgo, rol, accion, comentario, UsuarioActualId());
+            if (error != null)
+            {
+                TempData["Error"] = error;
                 return RedirectToAction(nameof(Hallazgos), new { id });
             }
 
-            foreach (var r in hallazgo.Recomendaciones)
+            if (rol == RolesSistema.Jefe)
             {
-                r.EstadoRevision = descartar ? "Descartada" : "Aprobada";
-                r.FechaRevision = DateTime.Now;
-                r.Comentario = comentario?.Trim() ?? string.Empty;
-                r.RevisadoPorUsuarioId = UsuarioActualId();
+                foreach (var r in hallazgo.Recomendaciones)
+                {
+                    r.EstadoRevision = accion == AccionesDecision.Aprobar ? "Aprobada" : "Descartada";
+                    r.FechaRevision = DateTime.Now;
+                    r.Comentario = comentario?.Trim() ?? string.Empty;
+                    r.RevisadoPorUsuarioId = UsuarioActualId();
+                }
             }
-            hallazgo.Estado = descartar ? EstadosHallazgo.RechazadoPorJefe : EstadosHallazgo.Aprobado;
 
             await _db.SaveChangesAsync();
             return RedirectToAction(nameof(Historial));
@@ -205,7 +224,7 @@ namespace SmartProcessAI.Controllers
         // Cierre de auditoría: solo Jefatura (quien ya decide sobre los hallazgos)
         [HttpPost("auditorias/cerrar")]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = RolesSistema.Jefe)]
+        [Authorize(Roles = RolesSistema.JefeOGerente)]
         public async Task<IActionResult> CerrarAuditoria(int id)
         {
             var auditoria = await _db.Auditorias
@@ -218,15 +237,37 @@ namespace SmartProcessAI.Controllers
             {
                 TempData["Aviso"] = "La auditoría ya estaba cerrada.";
             }
-            else if (auditoria.Hallazgos.Any(h => h.Estado == "Pendiente"))
+            else if (auditoria.Hallazgos.Any(h => h.Estado == EstadosHallazgo.Pendiente || h.Estado == EstadosHallazgo.EnRevisionGerente))
             {
-                TempData["Error"] = "No se puede cerrar: aún hay hallazgos pendientes de decisión.";
+                TempData["Error"] = "No se puede cerrar: aún hay hallazgos sin decisión final.";
             }
             else
             {
                 auditoria.Estado = "Cerrada";
                 await _db.SaveChangesAsync();
                 TempData["Aviso"] = "La auditoría se cerró correctamente.";
+            }
+            return RedirectToAction(nameof(RegistroAuditoria));
+        }
+
+        [HttpPost("auditorias/reabrir")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = RolesSistema.Gerente)]
+        public async Task<IActionResult> ReabrirAuditoria(int id)
+        {
+            var auditoria = await _db.Auditorias.FirstOrDefaultAsync(a => a.Id == id);
+            if (auditoria == null)
+                return NotFound();
+
+            if (auditoria.Estado != EstadosAuditoria.Cerrada)
+            {
+                TempData["Aviso"] = "Solo se puede reabrir una auditoría cerrada.";
+            }
+            else
+            {
+                auditoria.Estado = EstadosAuditoria.Abierta;
+                await _db.SaveChangesAsync();
+                TempData["Aviso"] = "La auditoría se reabrió correctamente.";
             }
             return RedirectToAction(nameof(RegistroAuditoria));
         }
@@ -240,7 +281,12 @@ namespace SmartProcessAI.Controllers
                 .Where(r => r.EstadoRevision != "Pendiente")
                 .OrderByDescending(r => r.FechaRevision)
                 .ToListAsync();
-            return View(new HistorialViewModel { Decisiones = decisiones });
+            var movimientos = await _db.Decisiones
+                .Include(d => d.Hallazgo)
+                .Include(d => d.Usuario).ThenInclude(u => u!.Rol)
+                .OrderByDescending(d => d.Fecha)
+                .ToListAsync();
+            return View(new HistorialViewModel { Decisiones = decisiones, Movimientos = movimientos });
         }
 
         public IActionResult Privacy()
