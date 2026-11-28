@@ -6,6 +6,7 @@ public static class RolesSistema
     public const string Jefe = "Jefe de Auditoria Operativa";
     public const string Gerente = "Gerente de Auditoria Interna";
     public const string AdminTI = "Administrador de TI";
+    public const string JefeOGerente = Jefe + "," + Gerente;
 }
 public static class EstadosHallazgo
 {
