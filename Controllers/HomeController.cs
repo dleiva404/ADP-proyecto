@@ -140,6 +140,7 @@ namespace SmartProcessAI.Controllers
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
                 .Include(h => h.Recomendaciones)
                 .Include(h => h.Decisiones).ThenInclude(d => d.Usuario)
+                .Include(h => h.Area)
                 .AsQueryable();
 
             // viene desde "Registro de auditoría" -> solo los hallazgos de esa auditoría
