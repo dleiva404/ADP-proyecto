@@ -9,6 +9,9 @@ builder.Services.AddSingleton<SmartProcessAI.Services.AnalisisMLService>();
 builder.Services.AddScoped<SmartProcessAI.Services.AnalizadorTareaService>();
 builder.Services.AddScoped<SmartProcessAI.Services.UsuarioService>();
 builder.Services.AddScoped<SmartProcessAI.Services.DocumentoService>();
+builder.Services.AddScoped<SmartProcessAI.Services.RevisorReglasService>();
+builder.Services.AddScoped<SmartProcessAI.Services.CorreccionService>();
+builder.Services.AddScoped<SmartProcessAI.Services.ReporteService>();
 
 builder.Services.AddDbContext<SmartProcessAI.Datos.AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
