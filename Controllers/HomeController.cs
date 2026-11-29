@@ -144,6 +144,8 @@ namespace SmartProcessAI.Controllers
                 .Include(h => h.Regla)
                 .Include(h => h.Recomendaciones)
                 .Include(h => h.Decisiones).ThenInclude(d => d.Usuario).ThenInclude(u => u!.Rol)
+                .Include(h => h.Correcciones).ThenInclude(c => c.Documento)
+                .Include(h => h.Correcciones).ThenInclude(c => c.CreadaPor)
                 .AsQueryable();
 
             // viene desde "Registro de auditoría" -> solo los hallazgos de esa auditoría
@@ -166,10 +168,19 @@ namespace SmartProcessAI.Controllers
             var lista = await consulta.OrderByDescending(h => h.Fecha).ToListAsync();
 
             var seleccionado = lista.FirstOrDefault(h => h.Id == id) ?? lista.FirstOrDefault();
+            var documentos = seleccionado == null
+                ? new List<Documento>()
+                : await _db.Documentos
+                    .Include(d => d.SubidoPor)
+                    .Where(d => d.AuditoriaId == seleccionado.AuditoriaId)
+                    .OrderByDescending(d => d.FechaCarga)
+                    .ToListAsync();
+
             return View(new HallazgosViewModel
             {
                 Lista = lista,
                 Seleccionado = seleccionado,
+                Documentos = documentos,
                 Filtro = estado,
                 AuditoriaId = auditoriaId
             });

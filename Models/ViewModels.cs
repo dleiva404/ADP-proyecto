@@ -34,7 +34,16 @@ public class HallazgosViewModel
 {
     public List<Hallazgo> Lista { get; set; } = new();
     public Hallazgo? Seleccionado { get; set; }
+    public List<Documento> Documentos { get; set; } = new();
     public string Filtro { get; set; } = "todos";
+    public int? AuditoriaId { get; set; }
+}
+
+public class DocumentosViewModel
+{
+    public List<Documento> Documentos { get; set; } = new();
+    public List<Auditoria> Auditorias { get; set; } = new();
+    public List<Area> Areas { get; set; } = new();
     public int? AuditoriaId { get; set; }
 }
 

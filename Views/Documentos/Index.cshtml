@@ -1,0 +1,112 @@
+﻿@model SmartProcessAI.ViewModels.DocumentosViewModel
+@using SmartProcessAI.Models
+@{
+    ViewData["Title"] = "Documentos";
+    ViewData["Activo"] = "documentos";
+    bool puedeSubir = User.IsInRole(RolesSistema.Auditor) || User.IsInRole(RolesSistema.Jefe);
+    var abiertas = Model.Auditorias.Where(a => a.Estado == EstadosAuditoria.Abierta).ToList();
+}
+
+<div class="cabecera">
+    <div>
+        <h1>Documentos</h1>
+        <p>Documentos de respaldo de cada auditoría</p>
+    </div>
+</div>
+
+@if (TempData["Aviso"] is string aviso)
+{
+    <div class="alert alert-info">@aviso</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form method="get" asp-action="Index" class="formulario" style="margin-bottom:24px">
+    <label>Auditoría</label>
+    <div class="formulario-botones" style="justify-content:flex-start">
+        <select class="form-control" name="auditoriaId" style="max-width:420px">
+            <option value="">Todas las auditorías</option>
+            @foreach (var a in Model.Auditorias)
+            {
+                <option value="@a.Id" selected="@(Model.AuditoriaId == a.Id)">@a.Proceso?.Nombre · @a.Fecha.ToString("dd/MM/yyyy") · @(a.Estado == EstadosAuditoria.Abierta ? "En curso" : "Cerrada")</option>
+            }
+        </select>
+        <button type="submit" class="boton boton-borde">Filtrar</button>
+    </div>
+</form>
+
+<div class="tarjeta">
+    @if (Model.Documentos.Count == 0)
+    {
+        <div class="detalle-proceso">No hay documentos cargados.</div>
+    }
+    else
+    {
+        <table class="tabla">
+            <thead><tr><th>Nombre</th><th>Tipo</th><th>Área</th><th>Subido por</th><th>Fecha</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Documentos)
+                {
+                    <tr>
+                        <td class="fuerte">@d.Nombre</td>
+                        <td>@d.Tipo</td>
+                        <td>@(d.Area?.Nombre ?? "—")</td>
+                        <td>@d.SubidoPor?.Nombre</td>
+                        <td>@d.FechaCarga.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="derecha">
+                            <a class="enlace-abrir" asp-action="Descargar" asp-route-id="@d.Id">Descargar</a>
+                            @if (puedeSubir && d.AuditoriaId != null && (d.Nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || d.Nombre.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)))
+                            {
+                                <form asp-action="Analizar" method="post" style="display:inline">
+                                    <input type="hidden" name="id" value="@d.Id" />
+                                    <input type="hidden" name="auditoriaId" value="@Model.AuditoriaId" />
+                                    <button type="submit" class="boton-guardar">Analizar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (puedeSubir)
+{
+    <div class="tarjeta" style="margin-top:24px">
+        <h3 class="detalle-titulo">Subir documento</h3>
+        @if (abiertas.Count == 0)
+        {
+            <div class="detalle-proceso">No hay auditorías abiertas para cargar documentos.</div>
+        }
+        else
+        {
+            <form method="post" enctype="multipart/form-data" asp-action="Subir" class="formulario">
+                <label>Auditoría</label>
+                <select class="form-control" name="auditoriaId" required>
+                    @foreach (var a in abiertas)
+                    {
+                        <option value="@a.Id" selected="@(Model.AuditoriaId == a.Id)">@a.Proceso?.Nombre · @a.Fecha.ToString("dd/MM/yyyy")</option>
+                    }
+                </select>
+                <label>Área (opcional)</label>
+                <select class="form-control" name="areaId">
+                    <option value="">Sin área</option>
+                    @foreach (var ar in Model.Areas)
+                    {
+                        <option value="@ar.Id">@ar.Nombre</option>
+                    }
+                </select>
+                <label>Tipo de documento</label>
+                <input class="form-control" name="tipo" maxlength="20" required placeholder="Ej. Factura, Contrato" />
+                <label>Archivo (PDF, Excel, CSV, Word o imagen; máximo 10 MB)</label>
+                <input class="form-control" type="file" name="archivo" required accept=".pdf,.xlsx,.xls,.csv,.docx,.png,.jpg,.jpeg" />
+                <div class="formulario-botones">
+                    <button type="submit" class="boton boton-guardar">Subir documento</button>
+                </div>
+            </form>
+        }
+    </div>
+}

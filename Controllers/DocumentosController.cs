@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SmartProcessAI.Datos;
 using SmartProcessAI.Models;
 using SmartProcessAI.Services;
+using SmartProcessAI.ViewModels;
 
 namespace SmartProcessAI.Controllers
 {
@@ -13,15 +16,34 @@ namespace SmartProcessAI.Controllers
         private const string RolesCarga = RolesSistema.Auditor + "," + RolesSistema.Jefe;
 
         private readonly DocumentoService _servicio;
+        private readonly AppDbContext _db;
+        private readonly ArchivoAnalisisService _analisis;
 
-        public DocumentosController(DocumentoService servicio)
+        public DocumentosController(DocumentoService servicio, AppDbContext db, ArchivoAnalisisService analisis)
         {
             _servicio = servicio;
+            _db = db;
+            _analisis = analisis;
         }
 
         private int UsuarioActualId()
         {
             return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        }
+
+        [HttpGet("documentos")]
+        [Authorize(Roles = RolesConsulta)]
+        public async Task<IActionResult> Index(int? auditoriaId)
+        {
+            var documentos = await _servicio.ListarAsync(auditoriaId);
+            return View(new DocumentosViewModel
+            {
+                Documentos = documentos,
+                AuditoriaId = auditoriaId,
+                Auditorias = await _db.Auditorias.Include(a => a.Proceso)
+                    .OrderByDescending(a => a.Fecha).ThenByDescending(a => a.Id).ToListAsync(),
+                Areas = await _db.Areas.OrderBy(a => a.Nombre).ToListAsync()
+            });
         }
 
         [HttpGet("documentos/datos")]
@@ -45,7 +67,7 @@ namespace SmartProcessAI.Controllers
         [Authorize(Roles = RolesCarga)]
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(11 * 1024 * 1024)]
-        public async Task<IActionResult> Subir(IFormFile? archivo, string? tipo, int? areaId, int? auditoriaId)
+        public async Task<IActionResult> Subir(IFormFile? archivo, string? tipo, int? areaId, int? auditoriaId, int? hallazgoId)
         {
             var error = await _servicio.SubirAsync(archivo, tipo, areaId, auditoriaId, UsuarioActualId());
             if (error == null)
@@ -53,7 +75,24 @@ namespace SmartProcessAI.Controllers
             else
                 TempData["Error"] = error;
 
-            return RedirectToAction(nameof(Datos), new { auditoriaId });
+            if (hallazgoId != null)
+                return RedirectToAction("Hallazgos", "Home", new { id = hallazgoId });
+
+            return RedirectToAction(nameof(Index), new { auditoriaId });
+        }
+
+        [HttpPost("documentos/analizar")]
+        [Authorize(Roles = RolesCarga)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Analizar(int id, int? auditoriaId)
+        {
+            var (error, mensaje) = await _analisis.AnalizarAsync(id, UsuarioActualId());
+            if (error != null)
+                TempData["Error"] = error;
+            else
+                TempData["Aviso"] = mensaje;
+
+            return RedirectToAction(nameof(Index), new { auditoriaId });
         }
 
         [HttpGet("documentos/descargar/{id:int}")]
