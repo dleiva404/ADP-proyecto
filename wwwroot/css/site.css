@@ -622,6 +622,29 @@ body {
     place-items: center;
     flex-shrink: 0;
 }
+
+/* ---------- Gestión de usuarios ---------- */
+.usuarios-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.usuarios-resumen .tarjeta { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; }
+.usuarios-resumen b { font-size: 26px; color: var(--verde-sidebar); }
+.usuarios-barra { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+.tabla-usuarios td { vertical-align: middle; }
+.tabla-usuarios tr.inactivo td { color: var(--texto-suave); }
+.tabla-usuarios tr.inactivo .usuario-avatar { background-color: #DCD5C5; }
+.usuario-celda { display: flex; align-items: center; gap: 12px; }
+.usuario-celda b { display: block; color: var(--verde-sidebar); font-size: 15px; }
+.usuario-celda small { display: block; color: var(--texto-suave); font-size: 13px; }
+.acciones-usuario { white-space: nowrap; }
+.enlace-boton { background: none; border: none; padding: 0; margin-right: 18px; font-family: inherit; font-weight: 600; cursor: pointer; }
+.enlace-activar { color: #2F7D5B; }
+.modal-content { border-radius: 14px; border: 1px solid var(--borde); background-color: var(--fondo-tarjeta); }
+.modal-header, .modal-footer { border-color: var(--borde); padding: 18px 24px; }
+.modal-body { padding: 8px 24px 20px; }
+.modal-title { font-size: 20px; font-weight: 600; color: var(--verde-sidebar); margin: 0; }
+.modal-body label { margin-top: 14px; }
+@media (max-width: 900px) { .usuarios-resumen, .usuarios-barra { grid-template-columns: 1fr; } }
+.usuarios-aviso { display: block; margin-top: 6px; font-size: 13px; color: var(--boton-principal); }
+
 .usuario-datos { flex: 1; min-width: 0; line-height: 1.3; }
 .usuario-datos b { display: block; font-size: 14.5px; font-weight: 600; color: var(--fondo-pagina); white-space: nowrap; }
 .usuario-datos span { display: block; font-size: 12.5px; color: #8FB0A7; }

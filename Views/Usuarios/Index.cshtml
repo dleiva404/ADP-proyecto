@@ -1,0 +1,212 @@
+﻿@model SmartProcessAI.ViewModels.UsuariosViewModel
+@using SmartProcessAI.ViewModels
+@{
+    ViewData["Title"] = "Gestión de usuarios";
+    ViewData["Activo"] = "usuarios";
+    int activos = Model.Lista.Count(u => u.Activo);
+    string miId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+}
+
+<div class="cabecera">
+    <div>
+        <h1>Gestión de usuarios</h1>
+        <p>Crea cuentas, asigna roles y desactiva el acceso de quien ya no lo necesita</p>
+    </div>
+    <button type="button" class="boton boton-rojo" data-bs-toggle="modal" data-bs-target="#modal-crear">Nuevo usuario</button>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@if (TempData["Aviso"] is string aviso)
+{
+    <div class="alert alert-info">@aviso</div>
+}
+
+<div class="usuarios-resumen">
+    <div class="tarjeta"><span class="etiqueta">Usuarios</span><b>@Model.Lista.Count</b></div>
+    <div class="tarjeta"><span class="etiqueta">Activos</span><b>@activos</b></div>
+    <div class="tarjeta"><span class="etiqueta">Desactivados</span><b>@(Model.Lista.Count - activos)</b></div>
+</div>
+
+<div class="tarjeta">
+    <div class="usuarios-barra">
+        <input class="form-control" type="search" id="buscar" placeholder="Buscar por nombre, correo o rol" />
+        <select class="form-control" id="filtro-rol">
+            <option value="">Todos los roles</option>
+            @foreach (var r in Model.Roles)
+            {
+                <option value="@r.Nombre">@r.Nombre</option>
+            }
+        </select>
+    </div>
+
+    <table class="tabla tabla-usuarios">
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th class="derecha">Acciones</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model.Lista)
+            {
+                bool yo = u.Id.ToString() == miId;
+                <tr class="@(u.Activo ? "" : "inactivo")" data-buscar="@($"{u.Nombre} {u.Correo} {u.Rol?.Nombre}".ToLower())" data-rol="@u.Rol?.Nombre">
+                    <td>
+                        <div class="usuario-celda">
+                            <span class="usuario-avatar">@Formato.Iniciales(u.Nombre)</span>
+                            <div>
+                                <b>@u.Nombre @(yo ? "(tú)" : "")</b>
+                                <small>@u.Correo</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>@u.Rol?.Nombre</td>
+                    <td><span class="estado @(u.Activo ? "estado-aprobado" : "estado-descartado")">@(u.Activo ? "Activo" : "Desactivado")</span></td>
+                    <td class="derecha acciones-usuario">
+                        <button type="button" class="enlace-abrir enlace-boton" data-bs-toggle="modal" data-bs-target="#modal-editar"
+                                data-id="@u.Id" data-nombre="@u.Nombre" data-correo="@u.Correo" data-rol="@u.RolId" data-yo="@(yo ? "si" : "no")">Editar</button>
+                        <button type="button" class="enlace-abrir enlace-boton" data-bs-toggle="modal" data-bs-target="#modal-clave"
+                                data-id="@u.Id" data-nombre="@u.Nombre">Contraseña</button>
+                        @if (!yo)
+                        {
+                            <form method="post" asp-controller="Usuarios" asp-action="Estado" class="form-cerrar"
+                                  onsubmit="return confirm('@(u.Activo ? "¿Desactivar" : "¿Activar") la cuenta de @u.Nombre?');">
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="hidden" name="activo" value="@(u.Activo ? "false" : "true")" />
+                                <button type="submit" class="enlace-abrir enlace-cerrar @(u.Activo ? "" : "enlace-activar")">@(u.Activo ? "Desactivar" : "Activar")</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            <tr id="sin-resultados" hidden><td colspan="4">Ningún usuario coincide con la búsqueda.</td></tr>
+        </tbody>
+    </table>
+</div>
+
+@* ---------- Nuevo usuario ---------- *@
+<div class="modal fade" id="modal-crear" tabindex="-1" aria-labelledby="titulo-crear" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content formulario" method="post" asp-controller="Usuarios" asp-action="Crear">
+            <div class="modal-header">
+                <h2 class="modal-title" id="titulo-crear">Nuevo usuario</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <label>Nombre completo</label>
+                <input class="form-control" name="nombre" maxlength="100" required placeholder="Ej. Ana María López Pérez" />
+                <label>Correo</label>
+                <input class="form-control" type="email" name="correo" maxlength="100" required placeholder="usuario@inversionescalma.com" />
+                <label>Rol</label>
+                <select class="form-control" name="rolId" required>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.Id">@r.Nombre</option>
+                    }
+                </select>
+                <label>Contraseña inicial</label>
+                <input class="form-control" type="password" name="clave" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="boton boton-borde" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="boton boton-rojo">Crear usuario</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- Editar usuario ---------- *@
+<div class="modal fade" id="modal-editar" tabindex="-1" aria-labelledby="titulo-editar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content formulario" method="post" asp-controller="Usuarios" asp-action="Editar">
+            <input type="hidden" name="id" />
+            <div class="modal-header">
+                <h2 class="modal-title" id="titulo-editar">Editar usuario</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <label>Nombre completo</label>
+                <input class="form-control" name="nombre" maxlength="100" required />
+                <label>Correo</label>
+                <input class="form-control" name="correo-solo-lectura" disabled />
+                <label>Rol</label>
+                <select class="form-control" name="rolId" required>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.Id">@r.Nombre</option>
+                    }
+                </select>
+                <small class="usuarios-aviso" id="aviso-rol" hidden>No puedes cambiar tu propio rol.</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="boton boton-borde" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="boton boton-rojo">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ---------- Restablecer contraseña ---------- *@
+<div class="modal fade" id="modal-clave" tabindex="-1" aria-labelledby="titulo-clave" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content formulario" method="post" asp-controller="Usuarios" asp-action="Clave">
+            <input type="hidden" name="id" />
+            <div class="modal-header">
+                <h2 class="modal-title" id="titulo-clave">Restablecer contraseña</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="detalle-proceso" id="clave-para"></p>
+                <label>Nueva contraseña</label>
+                <input class="form-control" type="password" name="clave" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres" />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="boton boton-borde" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="boton boton-rojo">Restablecer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // llena los modales con los datos de la fila
+        function campo(f, nombre) { return f.querySelector('[name="' + nombre + '"]'); }
+        document.getElementById('modal-editar').addEventListener('show.bs.modal', function (e) {
+            var b = e.relatedTarget, f = this.querySelector('form');
+            var yo = b.dataset.yo === 'si';
+            campo(f, 'id').value = b.dataset.id;
+            campo(f, 'nombre').value = b.dataset.nombre;
+            campo(f, 'correo-solo-lectura').value = b.dataset.correo;
+            var rol = f.querySelector('select[name=rolId]');
+            rol.value = b.dataset.rol;
+            // con el propio usuario el rol no se cambia: el select se bloquea y el rol actual va en un campo oculto
+            rol.disabled = yo;
+            var oculto = f.querySelector('input[name=rolId]');
+            if (!oculto) { oculto = document.createElement('input'); oculto.type = 'hidden'; oculto.name = 'rolId'; f.appendChild(oculto); }
+            oculto.value = b.dataset.rol;
+            oculto.disabled = !yo;
+            document.getElementById('aviso-rol').hidden = !yo;
+        });
+        document.getElementById('modal-clave').addEventListener('show.bs.modal', function (e) {
+            var b = e.relatedTarget, f = this.querySelector('form');
+            campo(f, 'id').value = b.dataset.id;
+            campo(f, 'clave').value = '';
+            document.getElementById('clave-para').textContent = 'Usuario: ' + b.dataset.nombre;
+        });
+
+        // búsqueda y filtro por rol
+        (function () {
+            var buscar = document.getElementById('buscar'), rol = document.getElementById('filtro-rol');
+            function filtrar() {
+                var texto = buscar.value.trim().toLowerCase(), visibles = 0;
+                document.querySelectorAll('.tabla-usuarios tbody tr[data-buscar]').forEach(function (tr) {
+                    var ok = tr.dataset.buscar.includes(texto) && (!rol.value || tr.dataset.rol === rol.value);
+                    tr.hidden = !ok;
+                    if (ok) visibles++;
+                });
+                document.getElementById('sin-resultados').hidden = visibles > 0;
+            }
+            buscar.addEventListener('input', filtrar);
+            rol.addEventListener('change', filtrar);
+        })();
+    </script>
+}

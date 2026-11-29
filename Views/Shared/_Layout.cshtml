@@ -24,6 +24,10 @@
                 <a asp-controller="Home" asp-action="RegistroAuditoria" class="@(ViewData["Activo"] as string == "auditorias" ? "activo" : "")"><svg class="icono" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="1" width="16" height="18" rx="3"/><path d="M6 7H14M6 11H14M6 15H11"/></svg><span>Registro de auditoría</span></a>
                 <a asp-controller="Home" asp-action="Hallazgos" class="@(ViewData["Activo"] as string == "hallazgos" ? "activo" : "")"><svg class="icono" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L18 17H2Z"/><path d="M10 8V12"/></svg><span>Ver Hallazgos</span></a>
                 <a asp-controller="Home" asp-action="Historial" class="@(ViewData["Activo"] as string == "historial" ? "activo" : "")"><svg class="icono" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="8.5"/><path d="M10 6V10L13 12"/></svg><span>Historial</span></a>
+                @if (User.IsInRole(SmartProcessAI.Models.RolesSistema.AdminTI))
+                {
+                    <a asp-controller="Usuarios" asp-action="Index" class="@(ViewData["Activo"] as string == "usuarios" ? "activo" : "")"><svg class="icono" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="6.5" r="3.5"/><path d="M1.5 18C1.5 14.5 4.4 12 8 12S14.5 14.5 14.5 18"/><path d="M14 3.2A3.5 3.5 0 0 1 14 9.8M16.5 12.6C18 13.5 18.8 15.5 18.8 18"/></svg><span>Usuarios</span></a>
+                }
             </nav>
             <div class="usuario">
                 <div class="usuario-avatar">@SmartProcessAI.ViewModels.Formato.Iniciales(User.Identity?.Name)</div>
