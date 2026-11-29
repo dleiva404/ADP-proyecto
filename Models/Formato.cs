@@ -31,7 +31,8 @@ public static class Formato
     {
         return estado switch
         {
-            "Aprobado" => "aprobado",
+            EstadosHallazgo.Aprobado => "aprobado",
+            EstadosHallazgo.EnRevisionGerente => "revision",
             EstadosHallazgo.RechazadoPorJefe or EstadosHallazgo.RechazadoPorGerente => "descartado",
             _ => "pendiente"
         };

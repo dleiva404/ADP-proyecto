@@ -1,27 +1,65 @@
 ﻿@model SmartProcessAI.ViewModels.HistorialViewModel
 @using SmartProcessAI.ViewModels
+@using SmartProcessAI.Models
 @{
     ViewData["Title"] = "Historial y seguimiento";
     ViewData["Activo"] = "historial";
+
+    string Color(string accion) => accion switch
+    {
+        AccionesDecision.Aprobar => "#2F7D5B",
+        AccionesDecision.Rechazar => "#C0392B",
+        _ => "#E8A33D"
+    };
+    string Verbo(string accion) => accion switch
+    {
+        AccionesDecision.Aprobar => "Aprobó",
+        AccionesDecision.Rechazar => "Rechazó",
+        AccionesDecision.Reactivar => "Reactivó",
+        _ => accion
+    };
+
+    bool ComentarioUtil(string? c) => !string.IsNullOrWhiteSpace(c)
+        && !new[] { "aprobado", "aprobada", "aprobar" }.Contains(c.Trim().ToLower());
+
+    // decisiones anteriores al flujo de dos niveles (solo quedaron en Recomendacion)
+    var hallazgosConMovimientos = Model.Movimientos.Select(m => m.HallazgoId).ToHashSet();
+    var anteriores = Model.Decisiones.Where(d => !hallazgosConMovimientos.Contains(d.HallazgoId)).ToList();
 }
 
 <div class="cabecera">
     <div>
         <h1>Historial y seguimiento</h1>
-        <p>Decisiones tomadas sobre cada hallazgo</p>
+        <p>Decisiones del Jefe y del Gerente sobre cada hallazgo</p>
     </div>
     <a class="boton boton-oscuro" asp-controller="Reportes" asp-action="HallazgosCsv">Exportar reporte</a>
 </div>
 
 <div class="tarjeta">
-    @if (Model.Decisiones.Count == 0)
+    @if (Model.Movimientos.Count == 0 && anteriores.Count == 0)
     {
         <p class="mb-0">Todavía no se ha decidido ningún hallazgo.</p>
     }
     else
     {
         <div class="linea-tiempo">
-            @foreach (var d in Model.Decisiones)
+            @foreach (var m in Model.Movimientos)
+            {
+                <div class="evento">
+                    <span class="evento-punto" style="--punto:@Color(m.Accion)"></span>
+                    <div class="evento-cuerpo">
+                        <b><a class="enlace-abrir" asp-action="Hallazgos" asp-route-id="@m.HallazgoId">@Formato.Corto(m.Hallazgo?.Descripcion)</a></b>
+                        <span><span class="evento-nivel">@Verbo(m.Accion) · nivel @m.Nivel</span> · @m.Usuario?.Nombre (@m.Usuario?.Rol?.Nombre)</span>
+                        @if (ComentarioUtil(m.Comentario))
+                        {
+                            <span>Comentario: @m.Comentario</span>
+                        }
+                        <span>Estado actual: @m.Hallazgo?.Estado</span>
+                    </div>
+                    <div class="evento-fecha">@m.Fecha.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            }
+            @foreach (var d in anteriores)
             {
                 bool aprobada = d.EstadoRevision == "Aprobada";
                 <div class="evento">
@@ -29,7 +67,7 @@
                     <div class="evento-cuerpo">
                         <b>@Formato.Corto(d.Hallazgo?.Descripcion)</b>
                         <span>@(aprobada ? "Aprobó" : "Descartó") recomendación · @d.RevisadoPor?.Nombre (@d.RevisadoPor?.Rol?.Nombre)</span>
-                        @if (!string.IsNullOrWhiteSpace(d.Comentario))
+                        @if (ComentarioUtil(d.Comentario))
                         {
                             <span>Comentario: @d.Comentario</span>
                         }

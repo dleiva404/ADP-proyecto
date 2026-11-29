@@ -53,7 +53,8 @@ namespace SmartProcessAI.Controllers
 
         private async Task<TareaFormViewModel> ConProcesos(TareaFormViewModel vm)
         {
-            vm.Procesos = await _db.Procesos.OrderBy(p => p.Nombre).ToListAsync();
+            vm.Procesos = await _db.Procesos.Include(p => p.Area).OrderBy(p => p.Nombre).ToListAsync();
+            vm.Areas = await _db.Areas.OrderBy(a => a.Nombre).ToListAsync();
             return vm;
         }
 
@@ -134,23 +135,44 @@ namespace SmartProcessAI.Controllers
         }
 
         [Route("hallazgos")]
-        public async Task<IActionResult> Hallazgos(int? id, int? auditoriaId)
+        public async Task<IActionResult> Hallazgos(int? id, int? auditoriaId, string? estado)
         {
             var consulta = _db.Hallazgos
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
-                .Include(h => h.Recomendaciones)
-                .Include(h => h.Decisiones).ThenInclude(d => d.Usuario)
                 .Include(h => h.Area)
+                .Include(h => h.Auditoria)
+                .Include(h => h.Regla)
+                .Include(h => h.Recomendaciones)
+                .Include(h => h.Decisiones).ThenInclude(d => d.Usuario).ThenInclude(u => u!.Rol)
                 .AsQueryable();
 
             // viene desde "Registro de auditoría" -> solo los hallazgos de esa auditoría
             if (auditoriaId.HasValue)
                 consulta = consulta.Where(h => h.AuditoriaId == auditoriaId.Value);
 
+            // filtro por nivel del flujo (Jefe -> Gerente)
+            consulta = estado switch
+            {
+                "jefe" => consulta.Where(h => h.Estado == EstadosHallazgo.Pendiente),
+                "gerente" => consulta.Where(h => h.Estado == EstadosHallazgo.EnRevisionGerente),
+                "aprobados" => consulta.Where(h => h.Estado == EstadosHallazgo.Aprobado),
+                "rechazados" => consulta.Where(h => h.Estado == EstadosHallazgo.RechazadoPorJefe
+                                                 || h.Estado == EstadosHallazgo.RechazadoPorGerente),
+                _ => consulta
+            };
+            if (estado is not ("jefe" or "gerente" or "aprobados" or "rechazados"))
+                estado = "todos";
+
             var lista = await consulta.OrderByDescending(h => h.Fecha).ToListAsync();
 
             var seleccionado = lista.FirstOrDefault(h => h.Id == id) ?? lista.FirstOrDefault();
-            return View(new HallazgosViewModel { Lista = lista, Seleccionado = seleccionado });
+            return View(new HallazgosViewModel
+            {
+                Lista = lista,
+                Seleccionado = seleccionado,
+                Filtro = estado,
+                AuditoriaId = auditoriaId
+            });
         }
 
         // Registro de auditoría: listado de auditorías con proceso, empresa, fecha y estado
@@ -219,7 +241,14 @@ namespace SmartProcessAI.Controllers
             }
 
             await _db.SaveChangesAsync();
-            return RedirectToAction(nameof(Historial));
+            TempData["Aviso"] = hallazgo.Estado switch
+            {
+                EstadosHallazgo.EnRevisionGerente when accion == AccionesDecision.Reactivar => "El hallazgo se reactivó y volvió a revisión del Gerente.",
+                EstadosHallazgo.EnRevisionGerente => "Aprobado por el Jefe. El hallazgo pasó a revisión del Gerente.",
+                EstadosHallazgo.Aprobado => "El hallazgo quedó aprobado.",
+                _ => "El hallazgo se rechazó."
+            };
+            return RedirectToAction(nameof(Hallazgos), new { id });
         }
 
         // Cierre de auditoría: solo Jefatura (quien ya decide sobre los hallazgos)

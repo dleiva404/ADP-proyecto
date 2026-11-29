@@ -26,6 +26,7 @@ public class TareaFormViewModel
     public string? Herramientas { get; set; }
     public bool EsManual { get; set; } = true;
     public List<Proceso> Procesos { get; set; } = new();
+    public List<Area> Areas { get; set; } = new();
     public List<string> Errores { get; set; } = new();
 }
 
@@ -33,6 +34,8 @@ public class HallazgosViewModel
 {
     public List<Hallazgo> Lista { get; set; } = new();
     public Hallazgo? Seleccionado { get; set; }
+    public string Filtro { get; set; } = "todos";
+    public int? AuditoriaId { get; set; }
 }
 
 public class RegistroAuditoriaViewModel

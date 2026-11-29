@@ -693,3 +693,23 @@ button.boton { font-family: inherit; }
 .form-cerrar { display: inline; margin-right: 18px; }
 .enlace-cerrar { background: none; border: none; padding: 0; font-family: inherit; font-weight: 600; color: var(--boton-principal); cursor: pointer; }
 .enlace-cerrar:hover { color: #B9770E; text-decoration: underline; }
+
+/* ---------- Flujo de aprobación en dos niveles ---------- */
+.flujo { display: flex; gap: 6px; margin: 18px 0 22px; }
+.flujo-paso { flex: 1; min-width: 0; padding: 8px 6px; border-radius: 8px; border: 1px solid var(--borde); background-color: #FBF8F0; font-size: 12px; font-weight: 600; color: var(--texto-suave); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flujo-paso.actual { background-color: #FBF0D9; border-color: var(--detalle); color: #8A5A0F; }
+.flujo-paso.hecho { background-color: #E3F1EA; border-color: #2F7D5B; color: #2F7D5B; }
+.flujo-paso.rechazado { background-color: #FBE6E3; border-color: #C0392B; color: #C0392B; }
+
+.decisiones-titulo { margin-top: 26px; }
+.decisiones { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.decision { border-left: 3px solid var(--borde); padding: 4px 0 4px 14px; }
+.decision b { display: block; font-size: 14.5px; color: var(--verde-sidebar); }
+.decision span { display: block; font-size: 13.5px; color: var(--texto-suave); }
+.decision-aprobar { border-left-color: #2F7D5B; }
+.decision-rechazar { border-left-color: #C0392B; }
+.decision-reactivar { border-left-color: var(--detalle); }
+
+.enlace-reabrir { color: var(--verde-sidebar); }
+.evento-nivel { font-weight: 600; }
+.ayuda-campo { display: block; margin-top: 6px; font-size: 13px; color: var(--boton-principal); }
