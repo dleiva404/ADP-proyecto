@@ -1,11 +1,18 @@
 ﻿@model SmartProcessAI.ViewModels.HallazgosViewModel
 @using SmartProcessAI.ViewModels
+@using SmartProcessAI.Models
 @{
     ViewData["Title"] = "Revisión de hallazgos";
     ViewData["Activo"] = "hallazgos";
     var s = Model.Seleccionado;
     var reco = s?.Recomendaciones.FirstOrDefault();
-    bool puedeDecidir = User.IsInRole(SmartProcessAI.Models.RolesSistema.Jefe);
+    var rol = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    bool puedeAprobar = s != null
+        && ((s.Estado == EstadosHallazgo.Pendiente && rol == RolesSistema.Jefe)
+            || (s.Estado == EstadosHallazgo.EnRevisionGerente && rol == RolesSistema.Gerente));
+    bool puedeReactivar = s != null
+        && rol == RolesSistema.Gerente
+        && (s.Estado == EstadosHallazgo.RechazadoPorJefe || s.Estado == EstadosHallazgo.RechazadoPorGerente);
 }
 
 <div class="cabecera">
@@ -46,9 +53,10 @@ else
         </div>
 
         <div class="tarjeta">
-            <h3 class="detalle-titulo">@Formato.Corto(s.Descripcion, 80)</h3>
+            <h3 class="detalle-titulo">@s.Descripcion</h3>
             <span class="tag tag-@Formato.ClaseRiesgo(s.Riesgo)">@Formato.TextoRiesgo(s.Riesgo)</span>
             <div class="detalle-proceso" style="margin-top:12px">Proceso: @s.Tarea?.Proceso?.Nombre</div>
+            <div class="detalle-proceso">Área: @(s.Area?.Nombre ?? "Sin área")</div>
 
             <div class="etiqueta"><span class="etiqueta-ia">IA</span>Recomendación</div>
             @if (reco != null)
@@ -57,27 +65,39 @@ else
                 <p class="detalle-proceso">Tiempo ahorrado estimado: @reco.TiempoAhorradoMin min al mes</p>
             }
 
-            @if (s.Estado == "Pendiente" && puedeDecidir)
+            @if (puedeAprobar || puedeReactivar)
             {
                 <form method="post" asp-controller="Home" asp-action="Decidir">
                     <input type="hidden" name="id" value="@s.Id" />
                     <div class="formulario">
                         <label>Comentario</label>
-                        <textarea class="form-control" name="comentario" placeholder="Obligatorio si se descarta"></textarea>
+                        <textarea class="form-control" name="comentario" placeholder="@(puedeReactivar ? "Obligatorio para reactivar" : "Obligatorio si se rechaza")"></textarea>
                     </div>
                     <div class="detalle-botones">
-                        <button type="submit" name="decision" value="aprobar" class="boton boton-verde">Aprobar</button>
-                        <button type="submit" name="decision" value="descartar" class="boton boton-borde-rojo">Descartar</button>
+                        @if (puedeAprobar)
+                        {
+                            <button type="submit" name="decision" value="aprobar" class="boton boton-verde">Aprobar</button>
+                            <button type="submit" name="decision" value="rechazar" class="boton boton-borde-rojo">Rechazar</button>
+                        }
+                        else
+                        {
+                            <button type="submit" name="decision" value="reactivar" class="boton boton-oscuro">Reactivar</button>
+                        }
                     </div>
                 </form>
             }
-            else if (s.Estado != "Pendiente")
-            {
-                <div class="detalle-proceso">Estado: <b>@s.Estado</b>@(string.IsNullOrWhiteSpace(reco?.Comentario) ? "" : " · " + reco!.Comentario)</div>
-            }
             else
             {
-                <div class="detalle-proceso">Tu rol no puede aprobar ni descartar hallazgos.</div>
+                <div class="detalle-proceso">Estado: <b>@s.Estado</b></div>
+            }
+
+            @if (s.Decisiones.Count > 0)
+            {
+                <div class="etiqueta">Decisiones</div>
+                @foreach (var d in s.Decisiones.OrderBy(d => d.Fecha))
+                {
+                    <p class="detalle-proceso">@d.Fecha.ToString("dd/MM/yyyy HH:mm") · @d.Usuario?.Nombre (@d.Nivel) · <b>@d.Accion</b>@(string.IsNullOrWhiteSpace(d.Comentario) ? "" : " · " + d.Comentario)</p>
+                }
             }
         </div>
     </div>
