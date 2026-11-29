@@ -32,7 +32,7 @@
         <h1>Historial y seguimiento</h1>
         <p>Decisiones del Jefe y del Gerente sobre cada hallazgo</p>
     </div>
-    <a class="boton boton-oscuro" asp-controller="Reportes" asp-action="HallazgosCsv">Exportar reporte</a>
+    <a class="boton boton-oscuro" asp-controller="Reportes" asp-action="Exportar" asp-route-formato="excel" asp-route-resumen="true" asp-route-aprobadas="true" asp-route-rechazados="true" asp-route-historial="true">Exportar reporte</a>
 </div>
 
 <div class="tarjeta">

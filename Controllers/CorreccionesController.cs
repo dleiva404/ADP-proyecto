@@ -64,12 +64,12 @@ namespace SmartProcessAI.Controllers
         [HttpPost("correcciones/resolver")]
         [Authorize(Roles = RolesSistema.JefeOGerente)]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Resolver(int id, bool aprobar)
+        public async Task<IActionResult> Resolver(int id, bool aprobar, int? hallazgoId)
         {
             string rol = User.IsInRole(RolesSistema.Gerente) ? RolesSistema.Gerente : RolesSistema.Jefe;
             var error = await _servicio.ResolverAsync(id, aprobar, rol, UsuarioActualId());
             Resultado(error, aprobar ? "La corrección se aprobó." : "La corrección se rechazó.");
-            return RedirectToAction("Hallazgos", "Home");
+            return RedirectToAction("Hallazgos", "Home", new { id = hallazgoId });
         }
     }
 }

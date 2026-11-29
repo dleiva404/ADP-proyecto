@@ -523,9 +523,9 @@ body {
 @media print {
     .impresion { background: #fff; }
     .impresion-barra { display: none; }
-    .impresion-hoja { margin: 0; padding: 0; max-width: none; }
+    .impresion-hoja { margin: 0; padding: 1.6cm; max-width: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
     .impresion-encabezado, .grafica-barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    @page { size: letter; margin: 1.6cm; }
+    @page { size: letter; margin: 0; }
 }
 
 .formulario-botones {
@@ -770,3 +770,18 @@ button.boton { font-family: inherit; }
 .enlace-reabrir { color: var(--verde-sidebar); }
 .evento-nivel { font-weight: 600; }
 .ayuda-campo { display: block; margin-top: 6px; font-size: 13px; color: var(--boton-principal); }
+
+/* colores de botones: positivo verde, negativo rojo, volver dorado; en hover cambian */
+.enlace-abrir:hover { color: #B9770E; text-decoration: underline; }
+.enlace-cerrar:hover { color: #A93226; text-decoration: underline; }
+.enlace-activar:hover { color: #1F5E43; text-decoration: underline; }
+.enlace-reabrir:hover { color: #B9770E; text-decoration: underline; }
+
+.boton-rojo, .boton-oscuro, .boton-verde, .boton-guardar, .btn-principal { background-color: #2F7D5B; border-color: #2F7D5B; color: #fff; }
+.boton-rojo:hover, .boton-oscuro:hover, .boton-verde:hover, .boton-guardar:hover, .btn-principal:hover { background-color: var(--detalle); border-color: var(--detalle); color: var(--verde-sidebar); }
+
+.boton-borde-rojo, .boton-cancelar { background-color: var(--fondo-tarjeta); border-color: #C0392B; color: #C0392B; }
+.boton-borde-rojo:hover, .boton-cancelar:hover { background-color: #C0392B; border-color: #C0392B; color: #fff; }
+
+.boton-borde { background-color: var(--fondo-tarjeta); border-color: var(--detalle); color: #8A5A0F; }
+.boton-borde:hover { background-color: var(--detalle); border-color: var(--detalle); color: var(--verde-sidebar); }

@@ -275,17 +275,20 @@ namespace SmartProcessAI.Controllers
                 Agregar("xl/_rels/workbook.xml.rels",
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                     "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + rels + "</Relationships>");
-                // estilo 1 = negrita con fondo (encabezados)
+                // estilos: 1 = encabezado, 2 = celda de tabla (ajusta texto), 3 = título
                 Agregar("xl/styles.xml",
                     "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                     "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" +
-                    "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts>" +
+                    "<fonts count=\"3\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"14\"/><name val=\"Calibri\"/></font></fonts>" +
                     "<fills count=\"3\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill>" +
                     "<fill><patternFill patternType=\"solid\"><fgColor rgb=\"FFDDEFE4\"/><bgColor indexed=\"64\"/></patternFill></fill></fills>" +
-                    "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>" +
+                    "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border>" +
+                    "<border><left style=\"thin\"><color rgb=\"FFBFBFBF\"/></left><right style=\"thin\"><color rgb=\"FFBFBFBF\"/></right><top style=\"thin\"><color rgb=\"FFBFBFBF\"/></top><bottom style=\"thin\"><color rgb=\"FFBFBFBF\"/></bottom><diagonal/></border></borders>" +
                     "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
-                    "<cellXfs count=\"2\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>" +
-                    "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\"/></cellXfs>" +
+                    "<cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>" +
+                    "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"2\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyFill=\"1\" applyBorder=\"1\" applyAlignment=\"1\"><alignment vertical=\"center\" wrapText=\"1\"/></xf>" +
+                    "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyBorder=\"1\" applyAlignment=\"1\"><alignment vertical=\"top\" wrapText=\"1\"/></xf>" +
+                    "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs>" +
                     "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>" +
                     "</styleSheet>");
 
@@ -300,27 +303,41 @@ namespace SmartProcessAI.Controllers
             int columnas = Math.Max(1, filas.Max(f => f.Length));
             var sb = new StringBuilder();
             sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
-            sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cols>");
+            sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+            // en las hojas de detalle el encabezado queda fijo al desplazarse
+            if (!esResumen)
+                sb.Append("<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>");
+            sb.Append("<cols>");
             for (int c = 1; c <= columnas; c++)
             {
-                int ancho = filas.Max(f => f.Length >= c ? Math.Min(60, (f[c - 1] ?? "").Length) : 0) + 4;
-                sb.Append($"<col min=\"{c}\" max=\"{c}\" width=\"{Math.Max(12, ancho)}\" customWidth=\"1\"/>");
+                // el título del resumen no cuenta para el ancho; el texto largo se ajusta en varias líneas
+                int largo = filas.Where((f, i) => !(esResumen && i == 0))
+                    .Max(f => f.Length >= c ? (f[c - 1] ?? "").Length : 0);
+                int ancho = Math.Min(60, Math.Max(16, largo + 4));
+                sb.Append($"<col min=\"{c}\" max=\"{c}\" width=\"{ancho}\" customWidth=\"1\"/>");
             }
             sb.Append("</cols><sheetData>");
+            bool enTabla = false;
             for (int r = 0; r < filas.Count; r++)
             {
-                // en las hojas de detalle la fila 1 es encabezado; en el resumen, el título y las tablas
-                bool negrita = esResumen ? (r == 0 || filas[r].FirstOrDefault() is "Métrica" or "Nivel de riesgo") : r == 0;
+                bool encabezado = esResumen ? (filas[r].FirstOrDefault() is "Métrica" or "Nivel de riesgo") : r == 0;
+                if (esResumen && filas[r].Length == 0)
+                    enTabla = false;
+                if (esResumen && encabezado)
+                    enTabla = true;
+                // 3 = título, 1 = encabezado, 2 = celda de tabla, 0 = texto suelto
+                int estilo = esResumen && r == 0 ? 3 : encabezado ? 1 : (!esResumen || enTabla) ? 2 : 0;
+
                 sb.Append($"<row r=\"{r + 1}\">");
                 for (int c = 0; c < filas[r].Length; c++)
                 {
                     string referencia = $"{(char)('A' + c)}{r + 1}";
                     string valor = filas[r][c] ?? "";
-                    string estilo = negrita ? " s=\"1\"" : "";
-                    if (int.TryParse(valor, out int numero) && !negrita)
-                        sb.Append($"<c r=\"{referencia}\"{estilo}><v>{numero}</v></c>");
+                    string atributo = estilo == 0 ? "" : $" s=\"{estilo}\"";
+                    if (int.TryParse(valor, out int numero) && !encabezado)
+                        sb.Append($"<c r=\"{referencia}\"{atributo}><v>{numero}</v></c>");
                     else
-                        sb.Append($"<c r=\"{referencia}\" t=\"inlineStr\"{estilo}><is><t xml:space=\"preserve\">{Xml(valor)}</t></is></c>");
+                        sb.Append($"<c r=\"{referencia}\" t=\"inlineStr\"{atributo}><is><t xml:space=\"preserve\">{Xml(valor)}</t></is></c>");
                 }
                 sb.Append("</row>");
             }

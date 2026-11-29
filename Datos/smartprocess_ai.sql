@@ -220,7 +220,10 @@ INSERT INTO Proceso (Nombre, AreaId, Tipo, EmpresaId) VALUES
 
 INSERT INTO Regla (Nombre, Condicion, Mensaje, Referencia, Activa) VALUES
     ('Tipo de documento segun cliente', 'Contribuyente de IVA con Credito Fiscal, consumidor final con Factura', 'El documento no corresponde al tipo de cliente.', 'R-01 / R-02', 1),
-    ('Clasificacion de compra', 'Compra igual o mayor al umbral de activo fijo no debe registrarse como gasto', 'La compra supera el umbral de activo fijo y esta registrada como gasto.', 'R-03', 1);
+    ('Clasificacion de compra', 'Compra igual o mayor al umbral de activo fijo no debe registrarse como gasto', 'La compra supera el umbral de activo fijo y esta registrada como gasto.', 'R-03', 1),
+    ('Diferencia en arqueo de fondos', 'El total de fondos comprobados debe ser igual al total de fondos a comprobar', 'El arqueo presenta diferencia entre los fondos comprobados y los fondos a comprobar.', 'R-04', 1),
+    ('Diferencia en conteo de inventario', 'La cantidad contada debe ser igual a la existencia del sistema', 'El conteo fisico presenta diferencia contra la existencia registrada.', 'R-05', 1),
+    ('Respuesta de riesgo en checklist de recepcion de puesto', 'Las preguntas criticas del F-AUDIO-008 no deben tener respuestas de riesgo', 'El checklist de recepcion de puesto contiene una respuesta que requiere seguimiento.', 'R-06', 1);
 
 INSERT INTO Auditoria (Estado, Fecha, EmpresaId, ProcesoId, AuditorId) VALUES
     ('Abierta', SYSDATETIME(), 1, 1, 4);

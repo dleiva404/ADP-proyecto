@@ -9,6 +9,7 @@
 
     bool esJefe = User.IsInRole(RolesSistema.Jefe);
     bool esGerente = User.IsInRole(RolesSistema.Gerente);
+    bool esAuditor = User.IsInRole(RolesSistema.Auditor);
     bool auditoriaAbierta = s?.Auditoria == null || s.Auditoria.Estado == EstadosAuditoria.Abierta;
     bool rechazado = s != null && (s.Estado == EstadosHallazgo.RechazadoPorJefe || s.Estado == EstadosHallazgo.RechazadoPorGerente);
 
@@ -167,6 +168,101 @@ else
                         <span>Solo el Gerente puede reactivar un hallazgo rechazado.</span>
                     }
                 </div>
+            }
+
+            @if (esAuditor || esJefe || esGerente)
+            {
+                var correcciones = s.Correcciones.OrderByDescending(c => c.FechaCreacion).ToList();
+                bool hayPendiente = correcciones.Any(c => c.Estado == EstadosCorreccion.PendienteAprobacion);
+                bool puedeCorregir = auditoriaAbierta && esAuditor && rechazado && !hayPendiente;
+                bool puedeSubir = auditoriaAbierta && (esAuditor || esJefe);
+
+                <div class="etiqueta decisiones-titulo">Documentos de la auditoría</div>
+                @if (Model.Documentos.Count == 0)
+                {
+                    <div class="detalle-proceso">Aún no hay documentos cargados.</div>
+                }
+                else
+                {
+                    <div class="decisiones">
+                        @foreach (var doc in Model.Documentos)
+                        {
+                            <div class="decision">
+                                <b>@doc.Nombre</b>
+                                <span>@doc.Tipo · @doc.SubidoPor?.Nombre · @doc.FechaCarga.ToString("dd/MM/yyyy HH:mm")</span>
+                                <a class="enlace-abrir" asp-controller="Documentos" asp-action="Descargar" asp-route-id="@doc.Id">Descargar</a>
+                            </div>
+                        }
+                    </div>
+                }
+                @if (puedeSubir)
+                {
+                    <form method="post" enctype="multipart/form-data" asp-controller="Documentos" asp-action="Subir" class="formulario">
+                        <input type="hidden" name="auditoriaId" value="@s.AuditoriaId" />
+                        <input type="hidden" name="areaId" value="@s.AreaId" />
+                        <input type="hidden" name="hallazgoId" value="@s.Id" />
+                        <label>Tipo de documento</label>
+                        <input class="form-control" name="tipo" maxlength="20" required placeholder="Ej. Factura, Contrato" />
+                        <label>Archivo (PDF, Excel, CSV, Word o imagen; máximo 10 MB)</label>
+                        <input class="form-control" type="file" name="archivo" required accept=".pdf,.xlsx,.xls,.csv,.docx,.png,.jpg,.jpeg" />
+                        <div class="detalle-botones">
+                            <button type="submit" class="boton boton-oscuro">Subir documento</button>
+                        </div>
+                    </form>
+                }
+
+                @if (correcciones.Count > 0 || puedeCorregir)
+                {
+                    <div class="etiqueta decisiones-titulo">Correcciones</div>
+                    <div class="decisiones">
+                        @foreach (var c in correcciones)
+                        {
+                            bool puedeResolver = auditoriaAbierta && c.Estado == EstadosCorreccion.PendienteAprobacion
+                                && ((s.Estado == EstadosHallazgo.RechazadoPorJefe && esJefe) || (s.Estado == EstadosHallazgo.RechazadoPorGerente && esGerente));
+                            <div class="decision">
+                                <b>@c.Estado</b>
+                                <span>@c.Descripcion</span>
+                                <span>Documento: @c.Documento?.Nombre · @c.CreadaPor?.Nombre · @c.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</span>
+                                @if (puedeResolver)
+                                {
+                                    <form method="post" asp-controller="Correcciones" asp-action="Resolver">
+                                        <input type="hidden" name="id" value="@c.Id" />
+                                        <input type="hidden" name="hallazgoId" value="@s.Id" />
+                                        <div class="detalle-botones">
+                                            <button type="submit" name="aprobar" value="true" class="boton boton-verde">Aprobar corrección</button>
+                                            <button type="submit" name="aprobar" value="false" class="boton boton-borde-rojo">Rechazar corrección</button>
+                                        </div>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                @if (puedeCorregir)
+                {
+                    <form method="post" asp-controller="Correcciones" asp-action="Crear" class="formulario">
+                        <input type="hidden" name="hallazgoId" value="@s.Id" />
+                        @if (Model.Documentos.Count == 0)
+                        {
+                            <div class="detalle-proceso">Sube primero un documento de respaldo para poder enviar la corrección.</div>
+                        }
+                        else
+                        {
+                            <label>Documento de respaldo</label>
+                            <select class="form-control" name="documentoId" required>
+                                @foreach (var doc in Model.Documentos)
+                                {
+                                    <option value="@doc.Id">@doc.Nombre (@doc.Tipo)</option>
+                                }
+                            </select>
+                            <label>Descripción de la corrección</label>
+                            <textarea class="form-control" name="descripcion" required placeholder="Explica qué se corrigió"></textarea>
+                            <div class="detalle-botones">
+                                <button type="submit" class="boton boton-oscuro">Enviar corrección</button>
+                            </div>
+                        }
+                    </form>
+                }
             }
 
             @if (s.Decisiones.Count > 0)

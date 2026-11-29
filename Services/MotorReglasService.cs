@@ -48,4 +48,53 @@ public class MotorReglasService
 
         return ResultadoRegla.Ok();
     }
+
+    // R-04: diferencia en arqueo de fondos
+    public ResultadoRegla ValidarArqueo(string detalle, decimal fondosAComprobar, decimal fondosComprobados)
+    {
+        decimal diferencia = fondosComprobados - fondosAComprobar;
+        if (Math.Abs(diferencia) < 0.01m)
+            return ResultadoRegla.Ok();
+
+        string tipo = diferencia < 0 ? "faltante" : "sobrante";
+        return ResultadoRegla.Falla(
+            $"Arqueo de {detalle}: {tipo} de ${Math.Abs(diferencia):N2} " +
+            $"(fondos a comprobar ${fondosAComprobar:N2}, fondos comprobados ${fondosComprobados:N2}).",
+            "R-04");
+    }
+
+    // R-05: diferencia entre la existencia y el conteo físico
+    public ResultadoRegla ValidarConteo(string codigo, string descripcion, decimal existencia, decimal contado)
+    {
+        decimal diferencia = contado - existencia;
+        if (diferencia == 0)
+            return ResultadoRegla.Ok();
+
+        string tipo = diferencia < 0 ? "faltante" : "sobrante";
+        string nombre = string.IsNullOrWhiteSpace(descripcion) ? codigo : $"{codigo} - {descripcion}";
+        return ResultadoRegla.Falla(
+            $"Artículo {nombre}: {tipo} de {Math.Abs(diferencia):0.##} unidades " +
+            $"(existencia {existencia:0.##}, contado {contado:0.##}).",
+            "R-05");
+    }
+
+    // R-06: respuesta de riesgo en el checklist de recepción de puesto (F-AUDIO-008)
+    private static readonly Dictionary<int, string> RespuestasDeRiesgo = new()
+    {
+        [1] = "NO",
+        [2] = "SI",
+        [3] = "NO",
+        [6] = "SI"
+    };
+
+    public ResultadoRegla ValidarChecklist(int numero, string pregunta, string respuesta)
+    {
+        if (!RespuestasDeRiesgo.TryGetValue(numero, out var riesgo) ||
+            !respuesta.Equals(riesgo, StringComparison.OrdinalIgnoreCase))
+            return ResultadoRegla.Ok();
+
+        return ResultadoRegla.Falla(
+            $"Checklist de recepción de puesto, pregunta {numero} (\"{pregunta.Trim()}\"): se respondió {respuesta.ToUpperInvariant()}.",
+            "R-06");
+    }
 }
