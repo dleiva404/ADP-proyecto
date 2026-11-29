@@ -471,6 +471,63 @@ body {
     color: var(--fondo-pagina);
 }
 
+/* ---------- Reportes (vista 11) ---------- */
+.reportes { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: start; margin-bottom: 24px; }
+.reportes .tarjeta { margin-bottom: 0; }
+.casilla { display: flex !important; align-items: center; gap: 12px; font-size: 15px !important; font-weight: 500 !important; color: var(--texto) !important; margin: 0 0 14px !important; cursor: pointer; }
+.casilla input { width: 18px; height: 18px; accent-color: var(--verde-sidebar); }
+.reporte-fechas { margin-top: 24px; }
+
+.reporte-panel .etiqueta { margin-bottom: 12px; }
+.reporte-formato { margin-bottom: 24px; }
+.reporte-panel .opcion { background-color: transparent; border-color: #3C5D56; color: var(--fondo-pagina); }
+.reporte-panel .opcion:has(input:checked) { background-color: var(--detalle); border-color: var(--detalle); color: var(--verde-sidebar); }
+.reporte-dato { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #23463F; font-size: 15px; }
+.reporte-dato b { color: var(--detalle); }
+.reporte-exportar { width: 100%; margin-top: 24px; }
+.reporte-nota { display: block; margin-top: 10px; color: #8FB0A7; font-size: 12.5px; }
+.reporte-mas { margin: 12px 0 0; }
+
+.grafica { display: flex; flex-direction: column; gap: 14px; }
+.grafica-fila { display: grid; grid-template-columns: 80px 1fr 40px; align-items: center; gap: 14px; }
+.grafica-nombre { font-size: 14.5px; color: var(--texto-suave); }
+.grafica-pista { height: 22px; background-color: #F1EADB; border-radius: 6px; overflow: hidden; }
+.grafica-barra { height: 100%; border-radius: 6px; min-width: 2px; }
+.barra-bajo { background-color: #2F7D5B; }
+.barra-medio { background-color: #E0A526; }
+.barra-alto { background-color: #E0702B; }
+.barra-critico { background-color: #C0392B; }
+.grafica-valor { text-align: right; color: var(--verde-sidebar); }
+
+@media (max-width: 900px) { .reportes { grid-template-columns: 1fr; } }
+
+/* reporte para imprimir o guardar como PDF */
+.impresion { background-color: #E9E3D6; }
+.impresion-barra { display: flex; justify-content: center; gap: 16px; padding: 20px; }
+.impresion-hoja { background: #fff; max-width: 900px; margin: 0 auto 40px; padding: 48px; border-radius: 6px; }
+.impresion-encabezado { display: flex; align-items: center; gap: 24px; background-color: var(--verde-sidebar); color: var(--fondo-pagina); padding: 24px; border-radius: 10px; margin-bottom: 32px; }
+.impresion-encabezado .sidebar-logo { padding: 0; white-space: nowrap; }
+.impresion-encabezado .sidebar-logo span { color: var(--detalle); }
+.impresion-encabezado h1 { font-size: 24px; margin: 0 0 4px; }
+.impresion-encabezado p { margin: 0; font-size: 13px; color: #CFE0DA; }
+.impresion section { margin-bottom: 32px; break-inside: auto; }
+.impresion h2 { font-size: 18px; color: var(--verde-sidebar); border-bottom: 2px solid var(--detalle); padding-bottom: 6px; margin-bottom: 16px; }
+.impresion h3 { font-size: 15px; color: var(--verde-sidebar); margin: 24px 0 12px; }
+.impresion-metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.impresion-metricas div { border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; }
+.impresion-metricas span { display: block; font-size: 12px; color: var(--texto-suave); }
+.impresion-metricas b { font-size: 24px; color: var(--verde-sidebar); }
+.impresion .tabla td { font-size: 13px; padding: 10px 12px 10px 0; vertical-align: top; }
+.impresion .tabla tr { break-inside: avoid; }
+
+@media print {
+    .impresion { background: #fff; }
+    .impresion-barra { display: none; }
+    .impresion-hoja { margin: 0; padding: 0; max-width: none; }
+    .impresion-encabezado, .grafica-barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: letter; margin: 1.6cm; }
+}
+
 .formulario-botones {
     display: flex;
     justify-content: flex-end;

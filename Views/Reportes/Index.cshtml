@@ -1,0 +1,110 @@
+@model SmartProcessAI.ViewModels.ReporteViewModel
+@using SmartProcessAI.ViewModels
+@{
+    ViewData["Title"] = "Reportes";
+    ViewData["Activo"] = "reportes";
+    string fDesde = Model.Desde.ToString("yyyy-MM-dd");
+    string fHasta = Model.Hasta.ToString("yyyy-MM-dd");
+}
+
+<div class="cabecera">
+    <div>
+        <h1>Reportes</h1>
+        <p>Exporta el resultado de la auditoría</p>
+    </div>
+</div>
+
+@if (ViewData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<form method="get" action="/reportes/exportar" id="form-reporte">
+    <input type="hidden" name="enviado" value="true" />
+    <div class="reportes">
+        <div class="tarjeta formulario">
+            <h2>Contenido del reporte</h2>
+            <label class="casilla"><input type="checkbox" name="resumen" value="true" checked="@Model.IncluirResumen" />Resumen de hallazgos</label>
+            <label class="casilla"><input type="checkbox" name="aprobadas" value="true" checked="@Model.IncluirAprobadas" />Recomendaciones aprobadas</label>
+            <label class="casilla"><input type="checkbox" name="rechazados" value="true" checked="@Model.IncluirRechazados" />Hallazgos rechazados</label>
+            <label class="casilla"><input type="checkbox" name="historial" value="true" checked="@Model.IncluirHistorial" />Historial de decisiones</label>
+
+            <div class="fila fila-3 reporte-fechas">
+                <div>
+                    <label>Desde</label>
+                    <input class="form-control" type="date" name="desde" value="@fDesde" />
+                </div>
+                <div>
+                    <label>Hasta</label>
+                    <input class="form-control" type="date" name="hasta" value="@fHasta" />
+                </div>
+                <div>
+                    <label>Área</label>
+                    <select class="form-control" name="areaId">
+                        <option value="">Todas las áreas</option>
+                        @foreach (var a in Model.Areas)
+                        {
+                            <option value="@a.Id" selected="@(a.Id == Model.AreaId)">@a.Nombre</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <button type="submit" formaction="/reportes" class="boton boton-borde">Actualizar vista previa</button>
+        </div>
+
+        <div class="tarjeta tarjeta-oscura reporte-panel">
+            <div class="etiqueta">Formato</div>
+            <div class="opciones reporte-formato">
+                <label class="opcion"><input type="radio" name="formato" value="pdf" checked />PDF</label>
+                <label class="opcion"><input type="radio" name="formato" value="excel" />Excel</label>
+            </div>
+
+            <div class="etiqueta">Vista previa</div>
+            <div class="reporte-dato"><span>Auditorías</span><b>@Model.Auditorias</b></div>
+            <div class="reporte-dato"><span>Hallazgos</span><b>@Model.Hallazgos</b></div>
+            <div class="reporte-dato"><span>Aprobados</span><b>@Model.Aprobados</b></div>
+            <div class="reporte-dato"><span>Rechazados</span><b>@Model.Rechazados</b></div>
+            <div class="reporte-dato"><span>En revisión</span><b>@Model.EnRevision</b></div>
+
+            <button type="submit" class="boton boton-rojo reporte-exportar">Exportar reporte</button>
+            <small class="reporte-nota">PDF abre el reporte listo para imprimir o guardar como PDF.</small>
+        </div>
+    </div>
+</form>
+
+<div class="tarjeta">
+    <h2>Hallazgos por nivel de riesgo</h2>
+    <p class="detalle-proceso">Del @Model.Desde.ToString("dd/MM/yyyy") al @Model.Hasta.ToString("dd/MM/yyyy") · @Model.AreaNombre</p>
+    @await Html.PartialAsync("_GraficaRiesgo", Model)
+</div>
+
+@if (Model.IncluirResumen)
+{
+    <div class="tarjeta">
+        <h2>Resumen de hallazgos</h2>
+        <table class="tabla">
+            <thead><tr><th>Fecha</th><th>Hallazgo</th><th>Proceso</th><th>Área</th><th>Riesgo</th><th>Estado</th></tr></thead>
+            <tbody>
+                @foreach (var h in Model.ListaHallazgos.Take(10))
+                {
+                    <tr>
+                        <td>@h.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td class="fuerte">@Formato.Corto(h.Descripcion)</td>
+                        <td>@h.Tarea?.Proceso?.Nombre</td>
+                        <td>@h.Area?.Nombre</td>
+                        <td><span class="tag tag-@Formato.ClaseRiesgo(h.Riesgo)">@Formato.TextoRiesgo(h.Riesgo)</span></td>
+                        <td><span class="estado estado-@Formato.ClaseEstado(h.Estado)">@h.Estado</span></td>
+                    </tr>
+                }
+                @if (Model.ListaHallazgos.Count == 0)
+                {
+                    <tr><td colspan="6">No hay hallazgos en este periodo.</td></tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.ListaHallazgos.Count > 10)
+        {
+            <p class="detalle-proceso reporte-mas">Se muestran 10 de @Model.ListaHallazgos.Count. El reporte exportado incluye todos.</p>
+        }
+    </div>
+}

@@ -1,0 +1,158 @@
+@model SmartProcessAI.ViewModels.ReporteViewModel
+@using SmartProcessAI.ViewModels
+@using SmartProcessAI.Controllers
+@{
+    Layout = null;
+    string periodo = $"{Model.Desde:dd/MM/yyyy} al {Model.Hasta:dd/MM/yyyy}";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Reporte de auditoría @periodo - SmartProcess AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="impresion">
+    <div class="impresion-barra">
+        <a class="boton boton-borde" href="javascript:history.back()">← Volver</a>
+        <button type="button" class="boton boton-rojo" onclick="window.print()">Imprimir / Guardar como PDF</button>
+    </div>
+
+    <div class="impresion-hoja">
+        <header class="impresion-encabezado">
+            <div class="sidebar-logo">SmartProcess <span>AI</span></div>
+            <div>
+                <h1>Reporte de auditoría</h1>
+                <p>Periodo: @periodo · @Model.AreaNombre · Generado por @Model.GeneradoPor el @Model.GeneradoEl.ToString("dd/MM/yyyy HH:mm")</p>
+            </div>
+        </header>
+
+        <section>
+            <h2>Métricas del periodo</h2>
+            <div class="impresion-metricas">
+                <div><span>Auditorías</span><b>@Model.Auditorias</b></div>
+                <div><span>Hallazgos</span><b>@Model.Hallazgos</b></div>
+                <div><span>Aprobados</span><b>@Model.Aprobados</b></div>
+                <div><span>Rechazados</span><b>@Model.Rechazados</b></div>
+                <div><span>En revisión</span><b>@Model.EnRevision</b></div>
+                <div><span>Min. ahorrados al mes</span><b>@Model.MinutosAhorrados</b></div>
+            </div>
+            <h3>Hallazgos por nivel de riesgo</h3>
+            @await Html.PartialAsync("_GraficaRiesgo", Model)
+        </section>
+
+        @if (Model.IncluirResumen)
+        {
+            <section>
+                <h2>Resumen de hallazgos</h2>
+                <table class="tabla">
+                    <thead><tr><th>Fecha</th><th>Hallazgo</th><th>Proceso / Área</th><th>Riesgo</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.ListaHallazgos)
+                        {
+                            <tr>
+                                <td>@h.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td>@h.Descripcion</td>
+                                <td>@h.Tarea?.Proceso?.Nombre<br /><small>@h.Area?.Nombre</small></td>
+                                <td>@Formato.TextoRiesgo(h.Riesgo)</td>
+                                <td>@h.Estado</td>
+                            </tr>
+                        }
+                        @if (Model.ListaHallazgos.Count == 0)
+                        {
+                            <tr><td colspan="5">No hay hallazgos en este periodo.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.IncluirAprobadas)
+        {
+            <section>
+                <h2>Recomendaciones aprobadas</h2>
+                <table class="tabla">
+                    <thead><tr><th>Fecha</th><th>Recomendación</th><th>Prioridad</th><th>Min. ahorrados</th><th>Aprobado por</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.ListaAprobados)
+                        {
+                            var r = h.Recomendaciones.FirstOrDefault();
+                            <tr>
+                                <td>@h.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td><b>@h.Descripcion</b><br />@r?.Descripcion</td>
+                                <td>@Formato.TextoRiesgo(h.Riesgo)</td>
+                                <td>@(r?.TiempoAhorradoMin ?? 0)</td>
+                                <td>@ReportesController.AprobadoPor(h)</td>
+                            </tr>
+                        }
+                        @if (Model.ListaAprobados.Count == 0)
+                        {
+                            <tr><td colspan="5">No hay hallazgos aprobados en este periodo.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.IncluirRechazados)
+        {
+            <section>
+                <h2>Hallazgos rechazados</h2>
+                <table class="tabla">
+                    <thead><tr><th>Fecha</th><th>Hallazgo</th><th>Proceso</th><th>Estado</th><th>Motivo</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.ListaRechazados)
+                        {
+                            <tr>
+                                <td>@h.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td>@h.Descripcion</td>
+                                <td>@h.Tarea?.Proceso?.Nombre</td>
+                                <td>@h.Estado</td>
+                                <td>@ReportesController.Motivo(h)</td>
+                            </tr>
+                        }
+                        @if (Model.ListaRechazados.Count == 0)
+                        {
+                            <tr><td colspan="5">No hay hallazgos rechazados en este periodo.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.IncluirHistorial)
+        {
+            <section>
+                <h2>Historial de decisiones</h2>
+                <table class="tabla">
+                    <thead><tr><th>Fecha</th><th>Hallazgo</th><th>Decisión</th><th>Usuario</th><th>Comentario</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.ListaHistorial)
+                        {
+                            <tr>
+                                <td>@d.Fecha.ToString("dd/MM/yyyy")</td>
+                                <td>@d.Hallazgo?.Descripcion</td>
+                                <td>@ReportesController.Verbo(d.Accion) · @d.Nivel</td>
+                                <td>@d.Usuario?.Nombre</td>
+                                <td>@d.Comentario</td>
+                            </tr>
+                        }
+                        @if (Model.ListaHistorial.Count == 0)
+                        {
+                            <tr><td colspan="5">No hay decisiones registradas en este periodo.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    </div>
+
+    <script>
+        // abre el cuadro de impresión al cargar; ahí se elige "Guardar como PDF"
+        window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });
+    </script>
+</body>
+</html>
