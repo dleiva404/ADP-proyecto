@@ -1,0 +1,93 @@
+@model SmartProcessAI.ViewModels.UsuariosViewModel
+@{
+    ViewData["Title"] = "Usuarios";
+    ViewData["Activo"] = "usuarios";
+}
+
+<div class="cabecera">
+    <div>
+        <h1>Usuarios</h1>
+        <p>Administra las cuentas y los roles del sistema</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+@if (TempData["Aviso"] is string aviso)
+{
+    <div class="alert alert-info">@aviso</div>
+}
+
+<form class="formulario tarjeta" method="post" asp-controller="Usuarios" asp-action="Crear">
+    <div class="seccion-titulo">Nuevo usuario</div>
+    <div class="fila fila-2">
+        <div>
+            <label>Nombre</label>
+            <input class="form-control" type="text" name="nombre" maxlength="100" />
+        </div>
+        <div>
+            <label>Correo</label>
+            <input class="form-control" type="email" name="correo" maxlength="150" />
+        </div>
+    </div>
+    <div class="fila fila-2">
+        <div>
+            <label>Rol</label>
+            <select class="form-control" name="rolId">
+                @foreach (var r in Model.Roles)
+                {
+                    <option value="@r.Id">@r.Nombre</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Contraseña (mínimo 8 caracteres)</label>
+            <input class="form-control" type="password" name="clave" />
+        </div>
+    </div>
+    <button type="submit" class="boton boton-rojo">Crear usuario</button>
+</form>
+
+<div class="tarjeta">
+    <table class="tabla">
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+            @foreach (var u in Model.Lista)
+            {
+                <tr>
+                    <td>
+                        <span class="fuerte">@u.Nombre</span><br />
+                        <small>@u.Correo</small>
+                    </td>
+                    <td>@u.Rol?.Nombre</td>
+                    <td><span class="estado @(u.Activo ? "estado-aprobado" : "estado-descartado")">@(u.Activo ? "Activo" : "Inactivo")</span></td>
+                    <td>
+                        <form class="formulario" method="post" asp-controller="Usuarios" asp-action="Editar" style="display:flex; gap:8px; margin-bottom:8px">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input class="form-control" type="text" name="nombre" value="@u.Nombre" maxlength="100" />
+                            <select class="form-control" name="rolId">
+                                @foreach (var r in Model.Roles)
+                                {
+                                    <option value="@r.Id" selected="@(r.Id == u.RolId)">@r.Nombre</option>
+                                }
+                            </select>
+                            <button type="submit" class="boton boton-borde">Guardar</button>
+                        </form>
+                        <form class="formulario" method="post" asp-controller="Usuarios" asp-action="Clave" style="display:flex; gap:8px; margin-bottom:8px">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input class="form-control" type="password" name="clave" placeholder="Nueva contraseña" />
+                            <button type="submit" class="boton boton-borde">Restablecer</button>
+                        </form>
+                        <form method="post" asp-controller="Usuarios" asp-action="Estado">
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <input type="hidden" name="activo" value="@((!u.Activo).ToString().ToLower())" />
+                            <button type="submit" class="boton @(u.Activo ? "boton-borde-rojo" : "boton-verde")">@(u.Activo ? "Desactivar" : "Activar")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
