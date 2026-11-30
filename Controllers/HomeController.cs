@@ -44,6 +44,7 @@ namespace SmartProcessAI.Controllers
                 Critico = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Critico"),
                 Recientes = await _db.Hallazgos
                     .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
+                    .Include(h => h.Auditoria).ThenInclude(a => a!.Proceso)
                     .OrderByDescending(h => h.Fecha)
                     .Take(5)
                     .ToListAsync()
@@ -140,7 +141,7 @@ namespace SmartProcessAI.Controllers
             var consulta = _db.Hallazgos
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
                 .Include(h => h.Area)
-                .Include(h => h.Auditoria)
+                .Include(h => h.Auditoria).ThenInclude(a => a!.Proceso)
                 .Include(h => h.Regla)
                 .Include(h => h.Recomendaciones)
                 .Include(h => h.Decisiones).ThenInclude(d => d.Usuario).ThenInclude(u => u!.Rol)

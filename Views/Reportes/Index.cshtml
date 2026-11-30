@@ -90,7 +90,7 @@
                     <tr>
                         <td>@h.Fecha.ToString("dd/MM/yyyy")</td>
                         <td class="fuerte">@Formato.Corto(h.Descripcion)</td>
-                        <td>@h.Tarea?.Proceso?.Nombre</td>
+                        <td>@h.NombreProceso</td>
                         <td>@h.Area?.Nombre</td>
                         <td><span class="tag tag-@Formato.ClaseRiesgo(h.Riesgo)">@Formato.TextoRiesgo(h.Riesgo)</span></td>
                         <td><span class="estado estado-@Formato.ClaseEstado(h.Estado)">@h.Estado</span></td>

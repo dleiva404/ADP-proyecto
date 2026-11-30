@@ -1,7 +1,13 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace SmartProcessAI.Models;
 
 public class Hallazgo
 {
+    // los hallazgos de una tarea toman el proceso de la tarea; los de un documento, el de la auditoría
+    [NotMapped]
+    public string? NombreProceso => Tarea?.Proceso?.Nombre ?? Auditoria?.Proceso?.Nombre;
+
     public int Id { get; set; }
     public string Descripcion { get; set; } = string.Empty;
     public string Riesgo { get; set; } = string.Empty;

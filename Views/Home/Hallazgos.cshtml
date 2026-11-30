@@ -82,7 +82,7 @@ else
                    asp-route-id="@h.Id" asp-route-estado="@(Model.Filtro == "todos" ? null : Model.Filtro)" asp-route-auditoriaId="@Model.AuditoriaId">
                     <div>
                         <b>@Formato.Corto(h.Descripcion, 45)</b>
-                        <small>@h.Tarea?.Proceso?.Nombre@(h.Area == null ? "" : " · " + h.Area.Nombre)</small>
+                        <small>@h.NombreProceso@(h.Area == null ? "" : " · " + h.Area.Nombre)</small>
                         <span class="estado estado-@Formato.ClaseEstado(h.Estado)">@h.Estado</span>
                     </div>
                     <span class="tag tag-@Formato.ClaseRiesgo(h.Riesgo)">@Formato.TextoRiesgo(h.Riesgo)</span>
@@ -94,7 +94,7 @@ else
             <h3 class="detalle-titulo">@Formato.Corto(s.Descripcion, 80)</h3>
             <span class="tag tag-@Formato.ClaseRiesgo(s.Riesgo)">@Formato.TextoRiesgo(s.Riesgo)</span>
             <div class="detalle-proceso" style="margin-top:12px">
-                Proceso: @s.Tarea?.Proceso?.Nombre
+                Proceso: @s.NombreProceso
                 @if (s.Area != null)
                 {
                     <span> · Área: @s.Area.Nombre</span>
