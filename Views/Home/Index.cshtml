@@ -48,7 +48,7 @@
             {
                 <tr>
                     <td class="fuerte">@Formato.Corto(h.Descripcion)</td>
-                    <td>@h.Tarea?.Proceso?.Nombre</td>
+                    <td>@h.NombreProceso</td>
                     <td><span class="tag tag-@Formato.ClaseRiesgo(h.Riesgo)">@Formato.TextoRiesgo(h.Riesgo)</span></td>
                     <td><span class="estado estado-@Formato.ClaseEstado(h.Estado)">@h.Estado</span></td>
                     <td class="derecha"><a class="enlace-rojo" asp-controller="Home" asp-action="Hallazgos" asp-route-id="@h.Id">Revisar →</a></td>

@@ -32,18 +32,30 @@ namespace SmartProcessAI.Controllers
         [Route("panel")]
         public async Task<IActionResult> Index()
         {
+            // abiertos: los que esperan decisión del Jefe o del Gerente
+            var abiertos = _db.Hallazgos.Where(h => h.Estado == EstadosHallazgo.Pendiente
+                || h.Estado == EstadosHallazgo.EnRevisionGerente);
+
+            // por revisar: lo que le toca decidir al rol que está viendo el panel
+            var porRevisar = abiertos;
+            if (User.IsInRole(RolesSistema.Jefe))
+                porRevisar = _db.Hallazgos.Where(h => h.Estado == EstadosHallazgo.Pendiente);
+            else if (User.IsInRole(RolesSistema.Gerente))
+                porRevisar = _db.Hallazgos.Where(h => h.Estado == EstadosHallazgo.EnRevisionGerente);
+
             var vm = new PanelViewModel
             {
                 Auditorias = await _db.Auditorias.CountAsync(),
-                Abiertos = await _db.Hallazgos.CountAsync(h => h.Estado == "Pendiente"),
+                Abiertos = await abiertos.CountAsync(),
                 Criticos = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Critico"),
-                PorRevisar = await _db.Recomendaciones.CountAsync(r => r.EstadoRevision == "Pendiente"),
+                PorRevisar = await porRevisar.CountAsync(),
                 Bajo = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Bajo"),
                 Medio = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Medio"),
                 Alto = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Alto"),
                 Critico = await _db.Hallazgos.CountAsync(h => h.Riesgo == "Critico"),
                 Recientes = await _db.Hallazgos
                     .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
+                    .Include(h => h.Auditoria).ThenInclude(a => a!.Proceso)
                     .OrderByDescending(h => h.Fecha)
                     .Take(5)
                     .ToListAsync()
@@ -140,7 +152,7 @@ namespace SmartProcessAI.Controllers
             var consulta = _db.Hallazgos
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
                 .Include(h => h.Area)
-                .Include(h => h.Auditoria)
+                .Include(h => h.Auditoria).ThenInclude(a => a!.Proceso)
                 .Include(h => h.Regla)
                 .Include(h => h.Recomendaciones)
                 .Include(h => h.Decisiones).ThenInclude(d => d.Usuario).ThenInclude(u => u!.Rol)

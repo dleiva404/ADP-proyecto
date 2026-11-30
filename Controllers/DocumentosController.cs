@@ -69,11 +69,25 @@ namespace SmartProcessAI.Controllers
         [RequestSizeLimit(30 * 1024 * 1024)]
         public async Task<IActionResult> Subir(IFormFile? archivo, string? tipo, int? areaId, int? auditoriaId, int? hallazgoId)
         {
-            var error = await _servicio.SubirAsync(archivo, tipo, areaId, auditoriaId, UsuarioActualId());
-            if (error == null)
-                TempData["Aviso"] = "El documento se cargó correctamente.";
-            else
+            var (error, documentoId) = await _servicio.SubirConIdAsync(archivo, tipo, areaId, auditoriaId, UsuarioActualId());
+            if (error != null)
+            {
                 TempData["Error"] = error;
+            }
+            else
+            {
+                var aviso = "El documento se cargó correctamente.";
+
+                // los PDF y Excel de una auditoría se analizan en cuanto se suben
+                var extension = Path.GetExtension(archivo!.FileName).ToLowerInvariant();
+                if (auditoriaId != null && documentoId != null && (extension == ".pdf" || extension == ".xlsx"))
+                {
+                    var (errorAnalisis, mensaje) = await _analisis.AnalizarAsync(documentoId.Value, UsuarioActualId());
+                    aviso += " " + (errorAnalisis ?? mensaje);
+                }
+
+                TempData["Aviso"] = aviso;
+            }
 
             if (hallazgoId != null)
                 return RedirectToAction("Hallazgos", "Home", new { id = hallazgoId });

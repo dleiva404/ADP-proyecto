@@ -117,6 +117,7 @@ namespace SmartProcessAI.Controllers
                 .Include(h => h.Tarea).ThenInclude(t => t!.Proceso)
                 .Include(h => h.Area)
                 .Include(h => h.Auditoria).ThenInclude(a => a!.Empresa)
+                .Include(h => h.Auditoria).ThenInclude(a => a!.Proceso)
                 .Include(h => h.Recomendaciones)
                 .Include(h => h.Decisiones).ThenInclude(d => d.Usuario).ThenInclude(u => u!.Rol)
                 .Where(h => h.Fecha >= inicio && h.Fecha < finExclusivo);
@@ -196,7 +197,7 @@ namespace SmartProcessAI.Controllers
                 var filas = new List<string[]> { new[] { "Fecha", "Hallazgo", "Proceso", "Área", "Riesgo", "Estado" } };
                 filas.AddRange(vm.ListaHallazgos.Select(h => new[]
                 {
-                    h.Fecha.ToString("dd/MM/yyyy"), h.Descripcion, h.Tarea?.Proceso?.Nombre ?? "",
+                    h.Fecha.ToString("dd/MM/yyyy"), h.Descripcion, h.NombreProceso ?? "",
                     h.Area?.Nombre ?? "", Formato.TextoRiesgo(h.Riesgo), h.Estado
                 }));
                 hojas.Add(("Hallazgos", filas));
@@ -218,7 +219,7 @@ namespace SmartProcessAI.Controllers
                 var filas = new List<string[]> { new[] { "Fecha", "Hallazgo", "Proceso", "Riesgo", "Estado", "Motivo" } };
                 filas.AddRange(vm.ListaRechazados.Select(h => new[]
                 {
-                    h.Fecha.ToString("dd/MM/yyyy"), h.Descripcion, h.Tarea?.Proceso?.Nombre ?? "",
+                    h.Fecha.ToString("dd/MM/yyyy"), h.Descripcion, h.NombreProceso ?? "",
                     Formato.TextoRiesgo(h.Riesgo), h.Estado, Motivo(h)
                 }));
                 hojas.Add(("Hallazgos rechazados", filas));
