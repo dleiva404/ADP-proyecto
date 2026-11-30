@@ -66,7 +66,7 @@ namespace SmartProcessAI.Controllers
         [HttpPost("documentos/subir")]
         [Authorize(Roles = RolesCarga)]
         [ValidateAntiForgeryToken]
-        [RequestSizeLimit(11 * 1024 * 1024)]
+        [RequestSizeLimit(30 * 1024 * 1024)]
         public async Task<IActionResult> Subir(IFormFile? archivo, string? tipo, int? areaId, int? auditoriaId, int? hallazgoId)
         {
             var error = await _servicio.SubirAsync(archivo, tipo, areaId, auditoriaId, UsuarioActualId());

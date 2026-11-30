@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SmartProcessAI.Models;
 using SmartProcessAI.Services;
 
 namespace SmartProcessAI.Controllers;
 
 // controlador de prueba para ver ML.NET sin pantallas
+[Authorize(Roles = RolesSistema.AdminTI)]
 public class MlDemoController : Controller
 {
     private readonly AnalisisMLService _ml;
