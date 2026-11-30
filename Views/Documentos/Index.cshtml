@@ -59,10 +59,10 @@
                             <a class="enlace-abrir" asp-action="Descargar" asp-route-id="@d.Id">Descargar</a>
                             @if (puedeSubir && d.AuditoriaId != null && (d.Nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || d.Nombre.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)))
                             {
-                                <form asp-action="Analizar" method="post" style="display:inline">
+                                <form asp-action="Analizar" method="post" style="display:inline-block; margin-left:12px; vertical-align:middle">
                                     <input type="hidden" name="id" value="@d.Id" />
                                     <input type="hidden" name="auditoriaId" value="@Model.AuditoriaId" />
-                                    <button type="submit" class="boton-guardar">Analizar</button>
+                                    <button type="submit" class="boton boton-guardar" style="height:36px; padding:0 18px; font-size:14px">Analizar</button>
                                 </form>
                             }
                         </td>
