@@ -27,7 +27,11 @@
                 <label for="clave">Contraseña</label>
                 <input type="password" id="clave" name="clave" class="form-control" placeholder="••••••••" />
 
-                <a href="#" class="login-olvido">¿Olvidaste tu contraseña?</a>
+                @* las contraseñas solo las restablece el Administrador de TI desde Usuarios *@
+                <details class="login-olvido">
+                    <summary>¿Olvidaste tu contraseña?</summary>
+                    <p>Por seguridad, las contraseñas las restablece el Administrador de TI. Comunícate con él para que te asigne una nueva.</p>
+                </details>
                 <button type="submit" class="btn-principal">Iniciar sesión</button>
             </form>
         </div>
